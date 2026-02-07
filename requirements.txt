@@ -1,0 +1,14 @@
+# RL Decision Brain - Guarded Autonomy Phase-1
+# Minimal dependencies for autonomous agent with safety constraints
+
+# Core Python packages (built-in)
+# - logging
+# - typing
+# - dataclasses
+# - enum
+
+# No external dependencies required for Phase-1
+# Future phases may require:
+# - numpy>=1.21.0
+# - scikit-learn>=1.0.0
+# - tensorflow>=2.8.0 (for advanced RL)

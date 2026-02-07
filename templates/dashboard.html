@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RL Agent Dashboard - Autonomous Intelligence</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0a0a0a; color: #fff; }
+        .header { background: linear-gradient(135deg, #1e3c72, #2a5298); padding: 20px; text-align: center; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .header p { font-size: 1.2em; opacity: 0.9; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .env-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .env-card { background: #1a1a1a; border-radius: 10px; padding: 20px; border-left: 5px solid; }
+        .env-card.dev { border-left-color: #4CAF50; }
+        .env-card.stage { border-left-color: #FF9800; }
+        .env-card.prod { border-left-color: #f44336; }
+        .env-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .env-title { font-size: 1.5em; font-weight: bold; }
+        .status-badge { padding: 5px 10px; border-radius: 15px; font-size: 0.8em; font-weight: bold; }
+        .status-connected { background: #4CAF50; }
+        .status-disconnected { background: #f44336; }
+        .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 15px; }
+        .metric { background: #2a2a2a; padding: 15px; border-radius: 8px; text-align: center; }
+        .metric-value { font-size: 1.8em; font-weight: bold; margin-bottom: 5px; }
+        .metric-label { font-size: 0.9em; opacity: 0.7; }
+        .decision-panel { background: #2a2a2a; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+        .decision-header { font-weight: bold; margin-bottom: 10px; }
+        .decision-action { font-size: 1.2em; color: #4CAF50; margin-bottom: 5px; }
+        .decision-explanation { opacity: 0.8; font-size: 0.9em; }
+        .controls { display: flex; gap: 10px; }
+        .btn { padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-primary { background: #2196F3; color: white; }
+        .btn-danger { background: #f44336; color: white; }
+        .btn:hover { opacity: 0.8; }
+        .learning-stats { background: #2a2a2a; padding: 15px; border-radius: 8px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .stat-item { text-align: center; }
+        .stat-value { font-size: 1.4em; font-weight: bold; color: #4CAF50; }
+        .stat-label { font-size: 0.8em; opacity: 0.7; }
+        .loading { text-align: center; padding: 20px; opacity: 0.7; }
+        .error { background: #f44336; padding: 10px; border-radius: 5px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🤖 RL Decision Brain</h1>
+        <p>Autonomous Agent Dashboard - Real-time Intelligence Monitoring</p>
+    </div>
+
+    <div class="container">
+        <div id="loading" class="loading">Loading agent status...</div>
+        <div id="dashboard" style="display: none;">
+            <div class="env-grid" id="environments"></div>
+        </div>
+    </div>
+
+    <script>
+        let updateInterval;
+
+        async function fetchStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                updateDashboard(data);
+            } catch (error) {
+                console.error('Error fetching status:', error);
+                showError('Failed to fetch agent status');
+            }
+        }
+
+        function updateDashboard(data) {
+            const container = document.getElementById('environments');
+            container.innerHTML = '';
+
+            Object.entries(data).forEach(([env, status]) => {
+                const card = createEnvironmentCard(env, status);
+                container.appendChild(card);
+            });
+
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+        }
+
+        function createEnvironmentCard(env, status) {
+            const card = document.createElement('div');
+            card.className = `env-card ${env}`;
+            
+            const autonomyColor = status.can_decide ? '#4CAF50' : '#f44336';
+            const learningColor = status.can_learn ? '#4CAF50' : '#666';
+            
+            card.innerHTML = `
+                <div class="env-header">
+                    <div class="env-title">${status.environment}</div>
+                    <div class="status-badge ${status.connected ? 'status-connected' : 'status-disconnected'}">
+                        ${status.connected ? 'Connected' : 'Disconnected'}
+                    </div>
+                </div>
+                
+                <div class="metrics-grid">
+                    <div class="metric">
+                        <div class="metric-value" style="color: ${autonomyColor}">${status.autonomy_level}</div>
+                        <div class="metric-label">Autonomy Level</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">${status.decision_count}</div>
+                        <div class="metric-label">Decisions Made</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" style="color: ${autonomyColor}">${status.can_decide ? 'YES' : 'NO'}</div>
+                        <div class="metric-label">Can Decide</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" style="color: ${learningColor}">${status.can_learn ? 'YES' : 'NO'}</div>
+                        <div class="metric-label">Can Learn</div>
+                    </div>
+                </div>
+
+                <div class="decision-panel" id="decision-${env}">
+                    <div class="decision-header">Latest Decision</div>
+                    <div class="decision-action">Loading...</div>
+                </div>
+
+                ${status.learning_stats && Object.keys(status.learning_stats).length > 0 ? `
+                <div class="learning-stats">
+                    <div class="decision-header">Learning Statistics</div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-value">${status.learning_stats.states_learned || 0}</div>
+                            <div class="stat-label">States Learned</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${status.learning_stats.learning_episodes || 0}</div>
+                            <div class="stat-label">Episodes</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${status.learning_stats.enabled ? 'ON' : 'OFF'}</div>
+                            <div class="stat-label">Learning</div>
+                        </div>
+                    </div>
+                </div>
+                ` : ''}
+
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="makeDecision('${env}')">Make Decision</button>
+                    <button class="btn btn-danger" onclick="emergencyFreeze('${env}')">Emergency Freeze</button>
+                </div>
+            `;
+
+            // Load latest decision
+            loadLatestDecision(env);
+
+            return card;
+        }
+
+        async function loadLatestDecision(env) {
+            try {
+                const response = await fetch(`/api/decision/${env}`);
+                const data = await response.json();
+                
+                const panel = document.getElementById(`decision-${env}`);
+                if (panel && data.decision) {
+                    const actionColor = data.decision.action === 'noop' ? '#666' : '#4CAF50';
+                    panel.innerHTML = `
+                        <div class="decision-header">Latest Decision</div>
+                        <div class="decision-action" style="color: ${actionColor}">${data.decision.action.toUpperCase()}</div>
+                        <div class="decision-explanation">${data.decision.explanation}</div>
+                        <div style="font-size: 0.8em; opacity: 0.5; margin-top: 5px;">
+                            Confidence: ${(data.decision.confidence * 100).toFixed(1)}%
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error(`Error loading decision for ${env}:`, error);
+            }
+        }
+
+        async function makeDecision(env) {
+            try {
+                const response = await fetch(`/api/decision/${env}`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    showError(`Decision failed for ${env}: ${data.error}`);
+                } else {
+                    loadLatestDecision(env);
+                    showSuccess(`Decision made for ${env}: ${data.decision.action}`);
+                }
+            } catch (error) {
+                showError(`Failed to make decision for ${env}`);
+            }
+        }
+
+        async function emergencyFreeze(env) {
+            if (!confirm(`Are you sure you want to emergency freeze ${env.toUpperCase()}?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/emergency/${env}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason: 'Manual emergency freeze from dashboard' })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showSuccess(`Emergency freeze activated for ${env.toUpperCase()}`);
+                    setTimeout(fetchStatus, 1000); // Refresh status
+                } else {
+                    showError(`Emergency freeze failed: ${data.error}`);
+                }
+            } catch (error) {
+                showError(`Failed to emergency freeze ${env}`);
+            }
+        }
+
+        function showError(message) {
+            const container = document.querySelector('.container');
+            const error = document.createElement('div');
+            error.className = 'error';
+            error.textContent = message;
+            container.insertBefore(error, container.firstChild);
+            setTimeout(() => error.remove(), 5000);
+        }
+
+        function showSuccess(message) {
+            const container = document.querySelector('.container');
+            const success = document.createElement('div');
+            success.style.cssText = 'background: #4CAF50; padding: 10px; border-radius: 5px; margin: 10px 0;';
+            success.textContent = message;
+            container.insertBefore(success, container.firstChild);
+            setTimeout(() => success.remove(), 3000);
+        }
+
+        // Initialize dashboard
+        fetchStatus();
+        updateInterval = setInterval(fetchStatus, 5000); // Update every 5 seconds
+    </script>
+</body>
+</html>

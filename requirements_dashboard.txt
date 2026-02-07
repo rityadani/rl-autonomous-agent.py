@@ -1,0 +1,12 @@
+# RL Decision Brain Dashboard Requirements
+Flask==2.3.3
+Werkzeug==2.3.7
+
+# Core RL Agent (already implemented)
+# - logging (built-in)
+# - typing (built-in) 
+# - dataclasses (built-in)
+# - enum (built-in)
+# - json (built-in)
+# - os (built-in)
+# - time (built-in)

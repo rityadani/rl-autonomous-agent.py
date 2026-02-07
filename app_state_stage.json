@@ -1,0 +1,20 @@
+{
+  "apps": {
+    "sample-backend": {
+      "status": "running",
+      "environment": "stage",
+      "build_id": "sample-backend-stage-1764650808",
+      "workers": 6,
+      "deployed_at": 1764650811.6332552,
+      "scaled_at": 1770301730.8264766
+    },
+    "sample-frontend": {
+      "status": "running",
+      "environment": "stage",
+      "build_id": "sample-frontend-stage-1764650811",
+      "workers": 6,
+      "deployed_at": 1764650812.247818,
+      "scaled_at": 1770301730.8331535
+    }
+  }
+}

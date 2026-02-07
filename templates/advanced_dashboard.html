@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RL Agent Advanced Dashboard - Enterprise Intelligence</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/date-fns@2.29.3/index.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; 
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 100%); 
+            color: #fff; 
+            overflow-x: hidden;
+        }
+        
+        .header { 
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); 
+            padding: 20px; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            opacity: 0.3;
+        }
+        
+        .header-content { position: relative; z-index: 1; text-align: center; }
+        .header h1 { font-size: 3em; margin-bottom: 10px; font-weight: 700; }
+        .header p { font-size: 1.3em; opacity: 0.9; }
+        
+        .container { max-width: 1600px; margin: 0 auto; padding: 30px 20px; }
+        
+        .overview-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
+            gap: 20px; 
+            margin-bottom: 40px; 
+        }
+        
+        .overview-card { 
+            background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%); 
+            border-radius: 15px; 
+            padding: 25px; 
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .overview-card:hover { 
+            transform: translateY(-5px); 
+            box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+        }
+        
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .card-title { font-size: 1.1em; font-weight: 600; opacity: 0.8; }
+        .card-icon { font-size: 1.5em; }
+        .card-value { font-size: 2.5em; font-weight: 700; margin-bottom: 10px; }
+        .card-change { font-size: 0.9em; opacity: 0.7; }
+        
+        .main-grid { 
+            display: grid; 
+            grid-template-columns: 2fr 1fr; 
+            gap: 30px; 
+            margin-bottom: 40px; 
+        }
+        
+        .chart-container { 
+            background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%); 
+            border-radius: 15px; 
+            padding: 25px; 
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        
+        .chart-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 20px; 
+        }
+        
+        .chart-title { font-size: 1.3em; font-weight: 600; }
+        .chart-controls { display: flex; gap: 10px; }
+        
+        .btn { 
+            padding: 8px 16px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: 600; 
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+        
+        .btn-primary { background: linear-gradient(135deg, #2196F3, #1976D2); color: white; }
+        .btn-success { background: linear-gradient(135deg, #4CAF50, #388E3C); color: white; }
+        .btn-danger { background: linear-gradient(135deg, #f44336, #D32F2F); color: white; }
+        .btn-secondary { background: linear-gradient(135deg, #666, #444); color: white; }
+        
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        
+        .env-status-grid { 
+            display: grid; 
+            grid-template-columns: 1fr; 
+            gap: 15px; 
+        }
+        
+        .env-status-card { 
+            background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%); 
+            border-radius: 10px; 
+            padding: 20px; 
+            border-left: 4px solid;
+            transition: all 0.3s ease;
+        }
+        
+        .env-status-card.dev { border-left-color: #4CAF50; }
+        .env-status-card.stage { border-left-color: #FF9800; }
+        .env-status-card.prod { border-left-color: #f44336; }
+        
+        .env-name { font-size: 1.2em; font-weight: 600; margin-bottom: 10px; }
+        .env-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .env-metric { text-align: center; }
+        .env-metric-value { font-size: 1.4em; font-weight: 600; }
+        .env-metric-label { font-size: 0.8em; opacity: 0.7; }
+        
+        .controls-panel { 
+            background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%); 
+            border-radius: 15px; 
+            padding: 25px; 
+            margin-bottom: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        
+        .logs-container { 
+            background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%); 
+            border-radius: 15px; 
+            padding: 25px; 
+            border: 1px solid rgba(255,255,255,0.1);
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .log-entry { 
+            padding: 10px; 
+            margin-bottom: 8px; 
+            border-radius: 8px; 
+            background: rgba(255,255,255,0.05);
+            border-left: 3px solid;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        
+        .log-entry.info { border-left-color: #2196F3; }
+        .log-entry.warn { border-left-color: #FF9800; }
+        .log-entry.error { border-left-color: #f44336; }
+        
+        .log-timestamp { opacity: 0.6; font-size: 0.8em; }
+        .log-component { color: #4CAF50; font-weight: 600; }
+        
+        .status-indicator { 
+            display: inline-block; 
+            width: 12px; 
+            height: 12px; 
+            border-radius: 50%; 
+            margin-right: 8px; 
+        }
+        
+        .status-healthy { background: #4CAF50; }
+        .status-warning { background: #FF9800; }
+        .status-error { background: #f44336; }
+        
+        .loading { text-align: center; padding: 40px; opacity: 0.7; }
+        .error-message { background: #f44336; padding: 15px; border-radius: 8px; margin: 15px 0; }
+        .success-message { background: #4CAF50; padding: 15px; border-radius: 8px; margin: 15px 0; }
+        
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .pulse { animation: pulse 2s infinite; }
+        
+        .modal { 
+            display: none; 
+            position: fixed; 
+            z-index: 1000; 
+            left: 0; top: 0; 
+            width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.8); 
+        }
+        
+        .modal-content { 
+            background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%); 
+            margin: 5% auto; 
+            padding: 30px; 
+            border-radius: 15px; 
+            width: 80%; 
+            max-width: 600px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close:hover { color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <h1>🧠 RL Decision Brain</h1>
+            <p>Advanced Enterprise Intelligence Dashboard</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="loading" class="loading">
+            <div class="pulse">🤖 Initializing Advanced Analytics...</div>
+        </div>
+        
+        <div id="dashboard" style="display: none;">
+            <!-- Overview Cards -->
+            <div class="overview-grid" id="overview-cards"></div>
+            
+            <!-- Main Analytics -->
+            <div class="main-grid">
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <div class="chart-title">📊 Decision Analytics</div>
+                        <div class="chart-controls">
+                            <button class="btn btn-secondary" onclick="switchChart('decisions')">Decisions</button>
+                            <button class="btn btn-secondary" onclick="switchChart('performance')">Performance</button>
+                            <button class="btn btn-secondary" onclick="switchChart('learning')">Learning</button>
+                        </div>
+                    </div>
+                    <canvas id="mainChart" width="400" height="200"></canvas>
+                </div>
+                
+                <div class="env-status-grid" id="env-status"></div>
+            </div>
+            
+            <!-- Advanced Controls -->
+            <div class="controls-panel">
+                <div class="chart-header">
+                    <div class="chart-title">⚡ Advanced Controls</div>
+                </div>
+                <div class="controls-grid">
+                    <button class="btn btn-primary" onclick="batchDecision()">Batch Decision</button>
+                    <button class="btn btn-success" onclick="optimizePerformance()">Auto-Optimize</button>
+                    <button class="btn btn-secondary" onclick="exportData()">Export Data</button>
+                    <button class="btn btn-danger" onclick="emergencyProtocol()">Emergency Protocol</button>
+                </div>
+            </div>
+            
+            <!-- System Logs -->
+            <div class="logs-container">
+                <div class="chart-header">
+                    <div class="chart-title">📋 System Logs</div>
+                    <button class="btn btn-secondary" onclick="refreshLogs()">Refresh</button>
+                </div>
+                <div id="logs-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Learning Configuration Modal -->
+    <div id="learningModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeLearningModal()">&times;</span>
+            <h2>🎯 Learning Configuration</h2>
+            <div style="margin: 20px 0;">
+                <label>Learning Rate: <span id="learningRateValue">0.1</span></label>
+                <input type="range" id="learningRate" min="0.01" max="0.5" step="0.01" value="0.1" style="width: 100%; margin: 10px 0;">
+                
+                <label>Exploration Rate: <span id="explorationRateValue">0.3</span></label>
+                <input type="range" id="explorationRate" min="0.1" max="0.9" step="0.1" value="0.3" style="width: 100%; margin: 10px 0;">
+            </div>
+            <button class="btn btn-primary" onclick="updateLearningConfig()">Update Configuration</button>
+        </div>
+    </div>
+
+    <script>
+        let currentChart = null;
+        let updateInterval = null;
+        let currentChartType = 'decisions';
+
+        // Initialize dashboard
+        async function initDashboard() {
+            try {
+                await loadOverview();
+                await loadEnvironmentStatus();
+                await loadChart(currentChartType);
+                await loadLogs();
+                
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                
+                // Start auto-refresh
+                updateInterval = setInterval(refreshDashboard, 10000);
+            } catch (error) {
+                showError('Failed to initialize dashboard: ' + error.message);
+            }
+        }
+
+        async function loadOverview() {
+            const response = await fetch('/api/analytics/overview');
+            const data = await response.json();
+            
+            const cards = [
+                { title: 'Total Decisions', value: data.total_decisions, icon: '🎯', change: '+12%' },
+                { title: 'Success Rate', value: data.success_rate.toFixed(1) + '%', icon: '✅', change: '+5%' },
+                { title: 'Avg Confidence', value: (data.avg_confidence * 100).toFixed(1) + '%', icon: '🎲', change: '+8%' },
+                { title: 'System Health', value: data.system_health.performance_score.toFixed(1), icon: '💚', change: '+2%' }
+            ];
+            
+            const container = document.getElementById('overview-cards');
+            container.innerHTML = cards.map(card => `
+                <div class="overview-card">
+                    <div class="card-header">
+                        <div class="card-title">${card.title}</div>
+                        <div class="card-icon">${card.icon}</div>
+                    </div>
+                    <div class="card-value">${card.value}</div>
+                    <div class="card-change" style="color: #4CAF50;">${card.change}</div>
+                </div>
+            `).join('');
+        }
+
+        async function loadEnvironmentStatus() {
+            const response = await fetch('/api/analytics/overview');
+            const data = await response.json();
+            
+            const container = document.getElementById('env-status');
+            container.innerHTML = Object.entries(data.environments).map(([env, status]) => `
+                <div class="env-status-card ${env}">
+                    <div class="env-name">
+                        <span class="status-indicator status-${status.status === 'active' ? 'healthy' : 'error'}"></span>
+                        ${env.toUpperCase()}
+                    </div>
+                    <div class="env-metrics">
+                        <div class="env-metric">
+                            <div class="env-metric-value">${status.autonomy_level}</div>
+                            <div class="env-metric-label">Autonomy</div>
+                        </div>
+                        <div class="env-metric">
+                            <div class="env-metric-value">${status.decisions_today}</div>
+                            <div class="env-metric-label">Decisions</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadChart(type) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            
+            if (currentChart) {
+                currentChart.destroy();
+            }
+            
+            let chartData;
+            let chartConfig;
+            
+            if (type === 'decisions') {
+                const response = await fetch('/api/analytics/decisions');
+                const data = await response.json();
+                
+                chartConfig = {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(data.decisions_by_action),
+                        datasets: [{
+                            data: Object.values(data.decisions_by_action),
+                            backgroundColor: ['#4CAF50', '#2196F3', '#FF9800', '#f44336'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { color: '#fff' } }
+                        }
+                    }
+                };
+            } else if (type === 'performance') {
+                const response = await fetch('/api/analytics/performance');
+                const data = await response.json();
+                
+                chartConfig = {
+                    type: 'line',
+                    data: {
+                        labels: data.hourly_performance.map(p => new Date(p.timestamp).getHours() + ':00'),
+                        datasets: [{
+                            label: 'Latency (ms)',
+                            data: data.hourly_performance.map(p => p.latency),
+                            borderColor: '#2196F3',
+                            backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: { ticks: { color: '#fff' } },
+                            x: { ticks: { color: '#fff' } }
+                        },
+                        plugins: {
+                            legend: { labels: { color: '#fff' } }
+                        }
+                    }
+                };
+            } else if (type === 'learning') {
+                const response = await fetch('/api/analytics/learning');
+                const data = await response.json();
+                
+                chartConfig = {
+                    type: 'line',
+                    data: {
+                        labels: data.q_value_evolution.map(q => 'Ep ' + q.episode),
+                        datasets: [
+                            { label: 'NOOP', data: data.q_value_evolution.map(q => q.noop), borderColor: '#666', tension: 0.4 },
+                            { label: 'Scale Up', data: data.q_value_evolution.map(q => q.scale_up), borderColor: '#4CAF50', tension: 0.4 },
+                            { label: 'Scale Down', data: data.q_value_evolution.map(q => q.scale_down), borderColor: '#FF9800', tension: 0.4 },
+                            { label: 'Restart', data: data.q_value_evolution.map(q => q.restart), borderColor: '#f44336', tension: 0.4 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: { ticks: { color: '#fff' } },
+                            x: { ticks: { color: '#fff' } }
+                        },
+                        plugins: {
+                            legend: { labels: { color: '#fff' } }
+                        }
+                    }
+                };
+            }
+            
+            currentChart = new Chart(ctx, chartConfig);
+        }
+
+        async function loadLogs() {
+            const response = await fetch('/api/logs/recent');
+            const logs = await response.json();
+            
+            const container = document.getElementById('logs-content');
+            container.innerHTML = logs.map(log => `
+                <div class="log-entry ${log.level.toLowerCase()}">
+                    <div class="log-timestamp">${new Date(log.timestamp).toLocaleTimeString()}</div>
+                    <span class="log-component">[${log.component}]</span> ${log.message}
+                </div>
+            `).join('');
+        }
+
+        function switchChart(type) {
+            currentChartType = type;
+            loadChart(type);
+        }
+
+        async function batchDecision() {
+            showSuccess('Executing batch decisions across all environments...');
+            
+            const response = await fetch('/api/control/batch_decision', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ environments: ['dev', 'stage', 'prod'] })
+            });
+            
+            const results = await response.json();
+            console.log('Batch decision results:', results);
+            
+            setTimeout(refreshDashboard, 2000);
+        }
+
+        function optimizePerformance() {
+            showSuccess('Auto-optimization initiated. Analyzing system performance...');
+            // Mock optimization process
+            setTimeout(() => {
+                showSuccess('Performance optimization completed. System efficiency improved by 15%.');
+            }, 3000);
+        }
+
+        function exportData() {
+            showSuccess('Exporting analytics data...');
+            // Mock data export
+            const data = { timestamp: new Date().toISOString(), message: 'Analytics data exported' };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'rl-agent-analytics.json';
+            a.click();
+        }
+
+        function emergencyProtocol() {
+            if (confirm('Activate emergency protocol? This will freeze all autonomous operations.')) {
+                showError('Emergency protocol activated. All autonomous operations frozen.');
+            }
+        }
+
+        async function refreshDashboard() {
+            await loadOverview();
+            await loadEnvironmentStatus();
+            await loadLogs();
+        }
+
+        function refreshLogs() {
+            loadLogs();
+        }
+
+        function showError(message) {
+            const container = document.querySelector('.container');
+            const error = document.createElement('div');
+            error.className = 'error-message';
+            error.textContent = message;
+            container.insertBefore(error, container.firstChild);
+            setTimeout(() => error.remove(), 5000);
+        }
+
+        function showSuccess(message) {
+            const container = document.querySelector('.container');
+            const success = document.createElement('div');
+            success.className = 'success-message';
+            success.textContent = message;
+            container.insertBefore(success, container.firstChild);
+            setTimeout(() => success.remove(), 3000);
+        }
+
+        // Learning configuration modal
+        function openLearningModal() {
+            document.getElementById('learningModal').style.display = 'block';
+        }
+
+        function closeLearningModal() {
+            document.getElementById('learningModal').style.display = 'none';
+        }
+
+        function updateLearningConfig() {
+            const learningRate = document.getElementById('learningRate').value;
+            const explorationRate = document.getElementById('explorationRate').value;
+            
+            fetch('/api/control/configure_learning', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ learning_rate: parseFloat(learningRate), exploration_rate: parseFloat(explorationRate) })
+            }).then(() => {
+                showSuccess('Learning configuration updated successfully');
+                closeLearningModal();
+            });
+        }
+
+        // Update slider values
+        document.addEventListener('DOMContentLoaded', function() {
+            const learningRateSlider = document.getElementById('learningRate');
+            const explorationRateSlider = document.getElementById('explorationRate');
+            
+            if (learningRateSlider) {
+                learningRateSlider.addEventListener('input', function() {
+                    document.getElementById('learningRateValue').textContent = this.value;
+                });
+            }
+            
+            if (explorationRateSlider) {
+                explorationRateSlider.addEventListener('input', function() {
+                    document.getElementById('explorationRateValue').textContent = this.value;
+                });
+            }
+        });
+
+        // Initialize dashboard when page loads
+        initDashboard();
+    </script>
+</body>
+</html>

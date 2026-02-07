@@ -1,0 +1,11 @@
+{
+  "apps": {
+    "prod-app": {
+      "status": "running",
+      "environment": "prod",
+      "build_id": "prod-app-prod-1764650900",
+      "workers": 5,
+      "deployed_at": 1764650900.123456
+    }
+  }
+}

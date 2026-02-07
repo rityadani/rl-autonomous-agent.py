@@ -1,0 +1,25 @@
+{
+  "apps": {
+    "test-app": {
+      "status": "running",
+      "environment": "dev",
+      "build_id": "test-app-dev-1764650800",
+      "workers": 6,
+      "deployed_at": 1764650800.123456,
+      "scaled_at": 1770301730.8097994
+    },
+    "demo-service": {
+      "status": "running",
+      "environment": "dev",
+      "build_id": "demo-service-dev-1764650801",
+      "workers": 6,
+      "deployed_at": 1764650801.789012,
+      "scaled_at": 1770301730.8160715
+    },
+    "learning-test": {
+      "status": "running",
+      "workers": 1,
+      "scaled_at": 1770301730.845664
+    }
+  }
+}
